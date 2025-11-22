@@ -2,13 +2,6 @@ import { GoogleGenAI } from "@google/genai";
 import MarkdownIt from 'markdown-it';
 
 const md = new MarkdownIt();
-const API_KEY = process.env.API_KEY;
-
-if (!API_KEY) {
-  throw new Error("API_KEY environment variable is not set.");
-}
-
-const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 const generationSteps = [
   { title: '주요 개념 정의', prompt: "주요 개념에 대해 명확하고 간결하게 정의해줘." },
@@ -21,6 +14,14 @@ export const generateEducationalContent = async (
   topic: string,
   onProgress: (progress: number, content: string) => void
 ): Promise<void> => {
+  const API_KEY = process.env.API_KEY;
+
+  if (!API_KEY) {
+    throw new Error("API_KEY environment variable is not set. Please check your configuration.");
+  }
+
+  const ai = new GoogleGenAI({ apiKey: API_KEY });
+
   try {
     let accumulatedMarkdown = '';
     for (let i = 0; i < generationSteps.length; i++) {
@@ -45,6 +46,7 @@ export const generateEducationalContent = async (
     }
   } catch (error) {
     console.error("Error generating content with Gemini API:", error);
-    throw new Error("Failed to generate educational content.");
+    // Re-throw to let the caller handle the error display
+    throw error;
   }
 };
