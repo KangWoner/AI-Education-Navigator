@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { MindMapNode as MindMapNodeType } from './types';
 import { MIND_MAP_DATA } from './constants';
 import Header from './components/Header';
@@ -12,8 +12,12 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [progress, setProgress] = useState<number>(0);
+  const requestRef = useRef<number>(0);
 
   const handleNodeSelect = useCallback(async (node: MindMapNodeType) => {
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+
     setSelectedNode(node);
     setIsLoading(true);
     setGeneratedContent('');
@@ -22,14 +26,24 @@ const App: React.FC = () => {
 
     try {
       await generateEducationalContent(node.label, (currentProgress, content) => {
-        setProgress(currentProgress);
-        setGeneratedContent(content);
+        if (requestRef.current === requestId) {
+          setProgress(currentProgress);
+          setGeneratedContent(content);
+        }
       });
-    } catch (err) {
-      setError('콘텐츠를 생성하는 데 실패했습니다. 잠시 후 다시 시도해 주세요.');
-      console.error(err);
+    } catch (err: any) {
+      if (requestRef.current === requestId) {
+        if (err instanceof Error && err.message.includes("API_KEY")) {
+          setError("API 키가 설정되지 않았습니다. 관리자에게 문의하세요.");
+        } else {
+          setError('콘텐츠를 생성하는 데 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+        console.error(err);
+      }
     } finally {
-      setIsLoading(false);
+      if (requestRef.current === requestId) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
